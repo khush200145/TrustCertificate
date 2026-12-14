@@ -35,6 +35,14 @@ contract TrustCertificate{
 
     function registerCertificate(address studentAddress, string memory courseName,uint256 certID,string memory studentName) public onlyUniversity{
      bytes32 hash=keccak256(abi.encode(courseName,studentAddress,certID));
+     Certificate[] storage certs= Certificates[studentAddress];
+     for(uint256 i=0;i<certs.length;i++){
+      if(certs[i].certID==certID){
+        revert("Certificate with same certID already added");
+      }
+     }
+
+
      studentDetails[studentAddress].studentAddress=studentAddress;
       studentDetails[studentAddress].studentName=studentName;
        studentDetails[studentAddress].totalCertificates++;
@@ -73,13 +81,32 @@ contract TrustCertificate{
         return Certificates[student];
     }
     
-    function viewCertificateStatus(address student, uint256 certID) public view returns(CertificateStatus status){
+    function viewCertificateStatus(address student, uint256 certID) public view returns(string memory status){
     Certificate[] storage cert=Certificates[student];
     for(uint256 i=0;i<cert.length;i++){
    if(cert[i].certID==certID){
-  return cert[i].status;
+  if( cert[i].status==CertificateStatus.Active){
+    return "Active";
+  }
+   if( cert[i].status==CertificateStatus.Revoked){
+    return "Revoked";
+  }
+   if( cert[i].status==CertificateStatus.Expired){
+    return "Expired";
+  }
    }
     }
+    }
+    function revokeCertificate(address student, uint256 certID) public onlyUniversity{
+    Certificate[] storage certs=Certificates[student];
+ for(uint256 i=0;i<certs.length;i++){
+    if(certs[i].certID==certID){
+        require(certs[i].status==CertificateStatus.Active,"Certificate is not Active");
+        certs[i].status=CertificateStatus.Revoked;
+        return;
+    }
+ }
+ revert("Certificate Not Found");
     }
     
 
