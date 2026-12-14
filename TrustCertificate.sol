@@ -11,11 +11,18 @@ contract TrustCertificate{
     constructor(){
         universityAddress=msg.sender;
     }
+ enum CertificateStatus{
+    Active,
+    Revoked,
+    Expired
+ }
+
+
  struct Certificate{
     uint256 certID;
     string courseName;
     bytes32 certHash;
-    
+    CertificateStatus status;
 
  }
 
@@ -34,7 +41,8 @@ contract TrustCertificate{
      Certificates[studentAddress].push(Certificate({
        courseName:courseName,
         certHash:hash,
-        certID:certID
+        certID:certID,
+        status:CertificateStatus.Active
       
      }));
      totalCertificatesIssued+=1;
@@ -44,14 +52,15 @@ contract TrustCertificate{
     return certificateExists[certificateHash];
     }
 
-    function certificateDetails(address student, uint256 certID ) public view returns(string memory courseName, bytes32 certHash) {
+    function certificateDetails(address student, uint256 certID ) public view returns(string memory courseName, bytes32 certHash, CertificateStatus status) {
      Certificate[] storage certs= Certificates[student];
 
      for(uint256 i=0;i<certs.length;i++){
         if(certs[i].certID==certID){
             return(
                 certs[i].courseName,
-                certs[i].certHash
+                certs[i].certHash,
+                certs[i].status
                 
             ) ;
         }
@@ -63,6 +72,17 @@ contract TrustCertificate{
     function viewStudentAllCertDetails(address student) public view returns(Certificate[] memory){
         return Certificates[student];
     }
+    
+    function viewCertificateStatus(address student, uint256 certID) public view returns(CertificateStatus status){
+    Certificate[] storage cert=Certificates[student];
+    for(uint256 i=0;i<cert.length;i++){
+   if(cert[i].certID==certID){
+  return cert[i].status;
+   }
+    }
+    }
+    
+
 
     modifier onlyUniversity(){
     if(msg.sender!=universityAddress){
