@@ -23,6 +23,7 @@ contract TrustCertificate{
     string courseName;
     bytes32 certHash;
     CertificateStatus status;
+    uint256 timestamp;
 
  }
 
@@ -50,31 +51,64 @@ contract TrustCertificate{
        courseName:courseName,
         certHash:hash,
         certID:certID,
-        status:CertificateStatus.Active
+        status:CertificateStatus.Active,
+        timestamp:block.timestamp
       
      }));
      totalCertificatesIssued+=1;
      certificateExists[hash]=true;
     }
-    function verifyCertificate(bytes32 certificateHash) public view returns (bool){
+    function verifyCertificate(address student,bytes32 certificateHash) public view returns (bool){
+    Certificate[] storage certs=Certificates[student];
+    uint256 curr_time=block.timestamp;
+    for(uint256 i=0;i<certs.length;i++){
+      if(certs[i].certHash==certificateHash){
+         if(curr_time-certs[i].timestamp>=60){
+            return false;
+         }
+      }
+    }
     return certificateExists[certificateHash];
     }
+    function updateCertificateStatus(address student, uint256 certID) public {
+      Certificate[] storage certs=Certificates[student];
+      uint256 curr_time=block.timestamp;
+      for(uint256 i=0;i<certs.length;i++){
+         if(certs[i].certID==certID){
+         if(curr_time-certs[i].timestamp>=180 days){
+         certs[i].status=CertificateStatus.Expired;
+         return;
+         }
+         }
+      }
+    }
 
-    function certificateDetails(address student, uint256 certID ) public view returns(string memory courseName, bytes32 certHash, CertificateStatus status) {
+
+    function certificateDetails(address student, uint256 certID ) public view returns(string memory courseName, bytes32 certHash, string memory status) {
      Certificate[] storage certs= Certificates[student];
 
      for(uint256 i=0;i<certs.length;i++){
         if(certs[i].certID==certID){
+         string memory status;
+          if( certs[i].status==CertificateStatus.Active){
+    status="Active";
+  }
+   if( certs[i].status==CertificateStatus.Revoked){
+    status= "Revoked";
+  }
+   if( certs[i].status==CertificateStatus.Expired){
+    status= "Expired";
             return(
                 certs[i].courseName,
                 certs[i].certHash,
-                certs[i].status
+                status
                 
             ) ;
         }
      }
      revert ("Certificate Not Found");
 
+    }
     }
 
     function viewStudentAllCertDetails(address student) public view returns(Certificate[] memory){
