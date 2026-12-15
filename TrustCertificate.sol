@@ -63,7 +63,10 @@ contract TrustCertificate{
     uint256 curr_time=block.timestamp;
     for(uint256 i=0;i<certs.length;i++){
       if(certs[i].certHash==certificateHash){
-         if(curr_time-certs[i].timestamp>=60){
+         if(curr_time-certs[i].timestamp>=180 days){
+            return false;
+         }
+         if(certs[i].status==CertificateStatus.Revoked){
             return false;
          }
       }
@@ -75,8 +78,12 @@ contract TrustCertificate{
       uint256 curr_time=block.timestamp;
       for(uint256 i=0;i<certs.length;i++){
          if(certs[i].certID==certID){
+            if(certs[i].status==CertificateStatus.Expired){
+               return;
+            }
          if(curr_time-certs[i].timestamp>=180 days){
          certs[i].status=CertificateStatus.Expired;
+         certificateExists[certs[i].certHash]=false;
          return;
          }
          }
@@ -92,9 +99,21 @@ contract TrustCertificate{
          string memory status;
           if( certs[i].status==CertificateStatus.Active){
     status="Active";
+    return(
+                certs[i].courseName,
+                certs[i].certHash,
+                status
+                
+            ) ;
   }
    if( certs[i].status==CertificateStatus.Revoked){
     status= "Revoked";
+    return(
+                certs[i].courseName,
+                certs[i].certHash,
+                status
+                
+            ) ;
   }
    if( certs[i].status==CertificateStatus.Expired){
     status= "Expired";
@@ -136,6 +155,7 @@ contract TrustCertificate{
  for(uint256 i=0;i<certs.length;i++){
     if(certs[i].certID==certID){
         require(certs[i].status==CertificateStatus.Active,"Certificate is not Active");
+        
         certs[i].status=CertificateStatus.Revoked;
         return;
     }
