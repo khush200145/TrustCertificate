@@ -7,6 +7,7 @@ contract TrustCertificate{
     mapping(address student=>Certificate[]) public Certificates;
     mapping(bytes32=>bool)  certificateExists;
     mapping(address=> Student) studentDetails;
+    mapping(uint256 certID=>bool) OfficialCertID; 
 
     constructor(){
         universityAddress=msg.sender;
@@ -33,8 +34,12 @@ contract TrustCertificate{
     uint256 totalCertificates;
  }
  
+ function addCertificate(uint256 certID) public onlyUniversity{
+    OfficialCertID[certID]=true;
+ }
 
     function registerCertificate(address studentAddress, string memory courseName,uint256 certID,string memory studentName) public onlyUniversity{
+     require(OfficialCertID[certID]==true,"Invalid certification ID");
      bytes32 hash=keccak256(abi.encode(courseName,studentAddress,certID));
      Certificate[] storage certs= Certificates[studentAddress];
      for(uint256 i=0;i<certs.length;i++){
@@ -58,20 +63,21 @@ contract TrustCertificate{
      totalCertificatesIssued+=1;
      certificateExists[hash]=true;
     }
-    function verifyCertificate(address student,bytes32 certificateHash) public view returns (bool){
+    function verifyCertificate(address student,uint256 certID) public view returns (bool){
     Certificate[] storage certs=Certificates[student];
     uint256 curr_time=block.timestamp;
     for(uint256 i=0;i<certs.length;i++){
-      if(certs[i].certHash==certificateHash){
+      if(certs[i].certID==certID){
          if(curr_time-certs[i].timestamp>=180 days){
             return false;
          }
          if(certs[i].status==CertificateStatus.Revoked){
             return false;
          }
+         return certificateExists[certs[i].certHash];
       }
     }
-    return certificateExists[certificateHash];
+    
     }
     function updateCertificateStatus(address student, uint256 certID) public {
       Certificate[] storage certs=Certificates[student];
